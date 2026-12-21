@@ -100,4 +100,5 @@ Essentially forcing the algorithm to not assume deutranopia.
 ## Project Presentation
 
 ### Project Presentation
-[Download / View Presentation (PPT)](ColorVision_Final_Presentation.pptx)
+### Project Presentation
+[View Presentation (PDF)](ColorVision_Final_Presentation.pdf)
