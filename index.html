@@ -1,0 +1,587 @@
+{% extends "base.html" %}
+{% block content %}
+
+<!-- HERO -->
+<section id="getstarted" class="hero py-5">
+    <div class="text-center my-4">
+      <a class="btn btn-accent2" href="{{ url_for('quiz') }}">Take Color Vision Quiz</a>
+    </div>
+
+  <div class="container container-site">
+    <div class="d-flex align-items-center justify-content-between flex-wrap mb-4">
+      <div>
+        <h1>See colors clearly — for everyone</h1>
+        <p class="small-muted mt-2">Upload an image and let <strong>ColorVision</strong> enhance colors for
+          accessibility. Simple, quick and privacy-friendly.</p>
+      </div>
+      <img src="{{ url_for('static', filename='favicon.png') }}" alt="Brand" style="width:100px;opacity:.95">
+    </div>
+
+    <!-- UPLOAD + PREVIEW ROW -->
+    <div class="row justify-content-center align-items-start g-4">
+      <!-- LEFT: Upload Card -->
+      <div class="col-lg-5 col-md-10">
+        <div class="card-custom p-4 w-100 d-flex flex-column" id="uploadCard">
+          <div class="d-flex align-items-start justify-content-between mb-2">
+            <div>
+              <h4 class="mb-0"><i class="bi bi-upload me-2"></i>Choose image</h4>
+              <div class="small-muted">Upload a photo (JPEG/PNG) or use Webcam for instant capture.</div>
+            </div>
+            <div class="text-end">
+              <span class="badge" style="background: linear-gradient(90deg,#00c9a7,#06b6d4); color:#fff;">Auto</span>
+            </div>
+          </div>
+
+          <!-- FORM STARTS HERE - must wrap the file input and submit button -->
+          <form id="mainForm" action="{{ url_for('after') }}" method="post" enctype="multipart/form-data"
+            class="d-flex flex-column">
+            <!-- drag/drop area (label clicks file input) -->
+            <label id="dropArea" class="d-flex align-items-center justify-content-center"
+              style="border:2px dashed rgba(15,23,32,0.06); border-radius:10px; padding:22px; cursor:pointer; background:#fff;">
+              <div class="text-center">
+                <i class="bi bi-cloud-arrow-up" style="font-size:28px; color:var(--accent1);"></i>
+                <div style="margin-top:8px; font-weight:600;">Drag & drop or click to upload</div>
+                <div class="small-muted" style="margin-top:6px; font-size:13px;">JPEG / PNG up to 8MB</div>
+              </div>
+
+              <!-- IMPORTANT: file input MUST be INSIDE the form (so it is submitted) -->
+              <input id="fileInput" name="file1" type="file" accept="image/*" class="form-control d-none" required>
+            </label>
+
+            <!-- action buttons (inside form) -->
+            <div class="d-flex gap-2 mt-3">
+              <button id="autoBtn" type="submit" class="btn btn-main me-2">
+                <i class="bi bi-magic me-1"></i> Auto-correct
+              </button>
+
+              <button id="openWebcamBtn" type="button" class="btn btn-ghost me-2" data-bs-toggle="modal"
+                data-bs-target="#webcamModal">
+                <i class="bi bi-camera-video"></i> Webcam
+              </button>
+
+              <div class="dropdown ms-auto">
+                <button class="btn btn-outline dropdown-toggle" type="button" id="dropdownMenuButton"
+                  data-bs-toggle="dropdown">
+                  Advanced ▾
+                </button>
+                <ul class="dropdown-menu" aria-labelledby="dropdownMenuButton">
+                  <li><a class="dropdown-item" href="#" data-mode="protanopia" data-int="0.9">Protanopia (red)</a></li>
+                  <li><a class="dropdown-item" href="#" data-mode="deuteranopia" data-int="0.9">Deuteranopia (green)</a>
+                  </li>
+                  <li><a class="dropdown-item" href="#" data-mode="tritanopia" data-int="0.9">Tritanopia (blue)</a></li>
+                  <li>
+                    <hr class="dropdown-divider">
+                  </li>
+                  <li><a class="dropdown-item text-danger fw-bold" href="#" data-reset="true">Reset to Auto</a></li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- hidden inputs for mode/intensity -->
+            <input type="hidden" name="mode" id="hiddenMode" value="auto">
+            <input type="hidden" name="intensity" id="hiddenIntensity" value="0.9">
+          </form> <!-- form ends here -->
+
+          <!-- examples + clear -->
+          <div class="mt-3 d-flex align-items-center justify-content-between"
+            style="border-top:1px solid rgba(15,23,32,0.03); padding-top:12px;">
+            <div class="small-muted">Need help? <a href="#howitworks" class="text-decoration-underline">See how it
+                works</a></div>
+            <div class="d-flex gap-2">
+              <button id="examplesBtn" type="button" class="btn btn-outline btn-sm"><i class="bi bi-images me-1"></i>
+                Examples</button>
+              <button id="clearBtn" type="button" class="btn btn-ghost btn-sm"><i class="bi bi-x-circle"></i></button>
+            </div>
+          </div>
+
+          <!-- Examples area -->
+          <div id="examplesArea" class="mt-3 d-none">
+            <div class="small-muted mb-2">Try sample images:</div>
+
+            <div id="examplesGrid" class="d-flex gap-2 flex-wrap">
+              <div class="example-tile" data-sample="samples/sample1.jpeg" title="Sample 1">
+                <img src="{{ url_for('static', filename='samples/sample1.jpeg') }}" alt="sample1"
+                  style="width:120px;height:80px;object-fit:cover;border-radius:6px;">
+              </div>
+
+              <div class="example-tile" data-sample="samples/sample2.jpeg" title="Sample 2">
+                <img src="{{ url_for('static', filename='samples/sample2.jpeg') }}" alt="sample2"
+                  style="width:120px;height:80px;object-fit:cover;border-radius:6px;">
+              </div>
+
+              <div class="example-tile" data-sample="samples/sample3.jpeg" title="Sample 3">
+                <img src="{{ url_for('static', filename='samples/sample3.jpeg') }}" alt="sample3"
+                  style="width:120px;height:80px;object-fit:cover;border-radius:6px;">
+              </div>
+            </div>
+
+            <div id="examplesMsg" class="small-muted mt-2" style="display:none;">No samples available on the server.
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- RIGHT: Preview Card -->
+      <div class="col-lg-7 col-md-10">
+        <div class="card-custom p-4 h-100 d-flex flex-column">
+          <h5 class="mb-3 text-center"><i class="bi bi-eye me-2"></i>Preview</h5>
+
+          <div id="previewArea" class="flex-grow-1 d-flex align-items-center justify-content-center"
+            style="min-height:260px; border-radius:10px; background:linear-gradient(180deg, rgba(255,255,255,0.96), rgba(255,255,255,0.98)); border:1px solid rgba(15,23,32,0.03); padding:12px;">
+            <span class="small-muted">No image selected</span>
+          </div>
+
+          <div class="d-flex justify-content-center gap-3 mt-4" id="previewActions" style="display:none;">
+            <a id="viewResult" class="btn btn-main" href="#" target="_blank"><i class="bi bi-eye me-1"></i> View</a>
+            <a id="downloadResult" class="btn btn-accent2" href="#"><i class="bi bi-download me-1"></i> Download</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- end row -->
+  </div>
+  <!-- end container -->
+</section>
+
+<!-- FEATURES -->
+<section id="features" class="py-5">
+  <div class="container container-site">
+    <div class="row text-center mb-4">
+      <h2>Key Features</h2>
+      <p class="small-muted">Smart tools built to help you see the world better.</p>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-4">
+        <div class="card-custom text-center p-4">
+          <i class="bi bi-lightbulb-fill" style="font-size:36px;color:var(--accent1)"></i>
+          <h5 class="mt-3">Auto-detect</h5>
+          <p class="small-muted">Heuristic picks the best correction automatically.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card-custom text-center p-4">
+          <i class="bi bi-camera-video" style="font-size:36px;color:var(--accent2)"></i>
+          <h5 class="mt-3">Webcam Mode</h5>
+          <p class="small-muted">Capture photos from your camera and correct instantly.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card-custom text-center p-4">
+          <i class="bi bi-download" style="font-size:36px;color:#6c63ff"></i>
+          <h5 class="mt-3">Download</h5>
+          <p class="small-muted">Save corrected images easily for later use.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="howitworks" class="py-5">
+  <div class="container container-site">
+    <div class="row text-center mb-4">
+      <h2>How It Works</h2>
+      <p class="small-muted">Three simple steps to enhance color visibility.</p>
+    </div>
+
+    <div class="row justify-content-center g-4">
+      <div class="col-md-3">
+        <div class="card-custom text-center p-4">
+          <span class="badge bg-light text-dark mb-3">1</span>
+          <h6>Upload</h6>
+          <p class="small-muted">Select any image or use the webcam.</p>
+        </div>
+      </div>
+
+      <div class="col-md-3">
+        <div class="card-custom text-center p-4">
+          <span class="badge bg-light text-dark mb-3">2</span>
+          <h6>Correct</h6>
+          <p class="small-muted">Our correction model enhances problem colors automatically.</p>
+        </div>
+      </div>
+
+      <div class="col-md-3">
+        <div class="card-custom text-center p-4">
+          <span class="badge bg-light text-dark mb-3">3</span>
+          <h6>Download</h6>
+          <p class="small-muted">Get the improved image and share or save it.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- WEBCAM MODAL -->
+<div class="modal fade" id="webcamModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Webcam Capture</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body text-center">
+        <video id="webcamVideo" autoplay playsinline
+          style="max-width:100%; background:#000; border-radius:6px;"></video>
+        <canvas id="webcamCanvas" class="d-none"></canvas>
+        <div id="webcamHint" class="small-muted mt-2">Allow camera permission when prompted.</div>
+      </div>
+      <div class="modal-footer">
+        <button id="captureBtn" class="btn btn-main">Capture & Correct</button>
+        <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SCRIPTS -->
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    // Elements
+    const fileInput = document.getElementById('fileInput');
+    const dropArea = document.getElementById('dropArea');
+    const previewArea = document.getElementById('previewArea');
+    const previewActions = document.getElementById('previewActions');
+    const viewResult = document.getElementById('viewResult');
+    const downloadResult = document.getElementById('downloadResult');
+    const examplesBtn = document.getElementById('examplesBtn');
+    const examplesArea = document.getElementById('examplesArea');
+    const clearBtn = document.getElementById('clearBtn');
+    const hiddenMode = document.getElementById('hiddenMode');
+    const hiddenIntensity = document.getElementById('hiddenIntensity');
+    const advDropdownBtn = document.getElementById('dropdownMenuButton');
+    const mainForm = document.getElementById('mainForm');
+
+    // Webcam elements
+    const webcamModal = document.getElementById('webcamModal');
+    const webcamVideo = document.getElementById('webcamVideo');
+    const webcamCanvas = document.getElementById('webcamCanvas');
+    const captureBtn = document.getElementById('captureBtn');
+    const webcamHint = document.getElementById('webcamHint');
+    let stream = null;
+    let lastBlobUrl = null;
+
+    // Smooth scroll for anchors (if present)
+    document.querySelectorAll('a[href^="#"]').forEach(a => {
+      a.addEventListener('click', function (e) {
+        e.preventDefault();
+        const target = document.querySelector(this.getAttribute('href'));
+        if (!target) return;
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+
+    // Drag & drop area behavior
+    if (dropArea) {
+      dropArea.addEventListener('dragover', (e) => { e.preventDefault(); dropArea.style.borderColor = 'rgba(0,191,166,0.4)'; });
+      dropArea.addEventListener('dragleave', (e) => { e.preventDefault(); dropArea.style.borderColor = 'rgba(15,23,32,0.06)'; });
+      dropArea.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropArea.style.borderColor = 'rgba(15,23,32,0.06)';
+        const dt = e.dataTransfer;
+        if (!dt || !dt.files || !dt.files.length) return;
+        fileInput.files = dt.files;
+        fileInput.dispatchEvent(new Event('change'));
+      });
+      // click area opens file dialog via input (label does too)
+      dropArea.addEventListener('click', () => fileInput.click());
+    }
+
+    // File input -> preview
+    if (fileInput) {
+      fileInput.addEventListener('change', (e) => {
+        previewArea.innerHTML = '';
+        previewActions.style.display = 'none';
+        const f = e.target.files[0];
+        if (!f) {
+          previewArea.innerHTML = '<span class="small-muted">No image selected</span>';
+          return;
+        }
+        const img = document.createElement('img');
+        img.className = 'preview-img';
+        img.src = URL.createObjectURL(f);
+        img.style.maxWidth = '100%';
+        img.style.borderRadius = '8px';
+        previewArea.appendChild(img);
+      });
+    }
+
+    // Examples toggle + load sample
+    (function () {
+      const examplesBtnLocal = document.getElementById('examplesBtn');
+      const examplesAreaLocal = document.getElementById('examplesArea');
+      const examplesGrid = document.getElementById('examplesGrid');
+      const examplesMsg = document.getElementById('examplesMsg');
+      const fileInputLocal = document.getElementById('fileInput');
+
+      if (!examplesBtnLocal || !examplesAreaLocal || !examplesGrid) return;
+
+      // toggle visibility
+      examplesBtnLocal.addEventListener('click', () => {
+        examplesAreaLocal.classList.toggle('d-none');
+      });
+
+      // function to check image exists (fetch GET)
+      async function imageExists(path) {
+        try {
+          const res = await fetch(path, { method: 'GET', cache: 'no-store' });
+          return res.ok;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      // attach handlers to each tile
+      async function wireTiles() {
+        const tiles = examplesGrid.querySelectorAll('.example-tile');
+        let anyWorking = false;
+
+        for (const tile of tiles) {
+          const sampleRel = tile.getAttribute('data-sample');
+          const samplePath = '/static/' + sampleRel;
+
+          // If missing → hide tile
+          const ok = await imageExists(samplePath);
+          if (!ok) {
+            tile.style.display = 'none';
+            continue;
+          }
+
+          anyWorking = true;
+
+          // load sample → fileInput
+          tile.addEventListener('click', async () => {
+            try {
+              const resp = await fetch(samplePath);
+              const blob = await resp.blob();
+              const filename = sampleRel.split('/').pop();
+              const f = new File([blob], filename, { type: blob.type });
+
+              const dt = new DataTransfer();
+              dt.items.add(f);
+              fileInputLocal.files = dt.files;
+
+              fileInputLocal.dispatchEvent(new Event('change'));
+              examplesAreaLocal.classList.add('d-none');
+            } catch (err) {
+              console.error('Failed to load sample', err);
+              alert('Failed to load sample image');
+            }
+          });
+        }
+
+        if (!anyWorking) {
+          examplesMsg.style.display = 'block';
+        } else {
+          examplesMsg.style.display = 'none';
+        }
+      }
+
+      wireTiles();
+    })();
+
+    // Clear preview
+    if (clearBtn) {
+      clearBtn.addEventListener('click', () => {
+        if (fileInput) fileInput.value = '';
+        previewArea.innerHTML = '<span class="small-muted">No image selected</span>';
+        if (previewActions) previewActions.style.display = 'none';
+      });
+    }
+
+    // Advanced dropdown items: apply or reset (defensive checks)
+    (function wireAdvanced() {
+      const advButton = document.getElementById('dropdownMenuButton');
+      const advParent = advButton ? advButton.parentElement : null;
+      const items = document.querySelectorAll('.dropdown-menu .dropdown-item');
+
+      items.forEach(item => {
+        item.addEventListener('click', (e) => {
+          e.preventDefault();
+          if (!hiddenMode || !hiddenIntensity) return;
+
+          // reset case
+          if (item.hasAttribute('data-reset')) {
+            hiddenMode.value = 'auto';
+            hiddenIntensity.value = '0.9';
+            if (advButton) advButton.innerText = 'Advanced ▾';
+            // small notice
+            if (advParent) {
+              const prev = advParent.querySelector('.small-muted');
+              if (prev) prev.remove();
+              const notice = document.createElement('div');
+              notice.className = 'small-muted';
+              notice.style.marginTop = '8px';
+              notice.innerText = 'Advanced mode reset to Auto';
+              advParent.appendChild(notice);
+            }
+            return;
+          }
+
+          // normal selection
+          const mode = item.getAttribute('data-mode') || 'auto';
+          const intensity = item.getAttribute('data-int') || '0.9';
+          hiddenMode.value = mode;
+          hiddenIntensity.value = intensity;
+          if (advButton) advButton.innerText = item.innerText + ' ▾';
+
+          if (advParent) {
+            const prev = advParent.querySelector('.small-muted');
+            if (prev) prev.remove();
+            const notice = document.createElement('div');
+            notice.className = 'small-muted';
+            notice.style.marginTop = '8px';
+            notice.innerText = 'Advanced mode applied: ' + item.innerText;
+            advParent.appendChild(notice);
+          }
+
+          // NOTE: if you prefer auto-submit when selecting an advanced option,
+          // uncomment the next line:
+          // mainForm && mainForm.submit();
+        });
+      });
+    })();
+
+    // Helper: show spinner inside previewArea
+    function showSpinner(msg = 'Processing...') {
+      if (!previewArea) return;
+      previewArea.innerHTML = `
+      <div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px;">
+        <div class="spinner-border" role="status" style="width:48px;height:48px">
+          <span class="visually-hidden">Loading...</span>
+        </div>
+        <div class="small-muted">${msg}</div>
+      </div>`;
+      if (previewActions) previewActions.style.display = 'none';
+    }
+
+    // ---------- Webcam logic (improved) ----------
+    function getBsModal() {
+      try { return bootstrap.Modal.getOrCreateInstance(webcamModal); } catch (e) { return null; }
+    }
+
+    if (webcamModal) {
+      webcamModal.addEventListener('shown.bs.modal', async () => {
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+          webcamVideo.srcObject = stream;
+          await webcamVideo.play();
+          if (webcamHint) webcamHint.innerText = 'Camera ready';
+        } catch (err) {
+          console.error('Camera error', err);
+          if (webcamHint) webcamHint.innerText = 'Cannot access camera: ' + (err.message || err);
+        }
+      });
+
+      webcamModal.addEventListener('hidden.bs.modal', () => {
+        if (stream) {
+          stream.getTracks().forEach(t => t.stop());
+          stream = null;
+        }
+        webcamVideo.srcObject = null;
+      });
+    }
+
+    // Capture -> send to /webcam (AJAX) -> show corrected preview
+    // Capture -> send to /webcam (AJAX) -> show corrected preview (diagnostic)
+if (captureBtn) {
+  captureBtn.addEventListener('click', async (ev) => {
+    ev.preventDefault();
+    try {
+      if (!webcamVideo || !webcamVideo.videoWidth) { alert('Camera not ready.'); return; }
+
+      webcamCanvas.width = webcamVideo.videoWidth;
+      webcamCanvas.height = webcamVideo.videoHeight;
+      const ctx = webcamCanvas.getContext('2d');
+      ctx.drawImage(webcamVideo, 0, 0, webcamCanvas.width, webcamCanvas.height);
+
+      showSpinner('Uploading & correcting...');
+
+      webcamCanvas.toBlob(async (blob) => {
+        if (!blob) {
+          console.error('No blob produced from canvas');
+          previewArea.innerHTML = '<div class="alert alert-danger">Capture failed</div>';
+          return;
+        }
+
+        try {
+          const form = new FormData();
+          form.append('frame', blob, 'frame.jpg');
+
+          console.log('DEBUG: sending /webcam POST, blob size =', blob.size);
+
+          const res = await fetch('/webcam', { method: 'POST', body: form });
+          console.log('DEBUG: /webcam HTTP status =', res.status);
+
+          // try to read text as fallback too
+          let data = null;
+          try {
+            data = await res.json();
+            console.log('DEBUG: /webcam JSON response:', data);
+          } catch (e) {
+            const txt = await res.text();
+            console.warn('DEBUG: /webcam returned non-json text:', txt);
+            previewArea.innerHTML = `<div class="alert alert-danger">Server returned non-json: ${txt}</div>`;
+            return;
+          }
+
+          if (!data || !data.ok) {
+            console.error('DEBUG: server reported error', data);
+            previewArea.innerHTML = `<div class="alert alert-danger">Preview failed: ${data && data.error ? data.error : 'unknown error'}</div>`;
+            // close modal if open
+            try { const bs = getBsModal(); if (bs) bs.hide(); } catch(e) {}
+            return;
+          }
+
+          // We have a data image
+          const dataUri = data.image;
+          console.log('DEBUG: dataUri length=', (dataUri||'').length);
+          previewArea.innerHTML = `<img src="${dataUri}" alt="corrected preview" style="max-width:100%; border-radius:8px;">`;
+
+          // set view/download (try to make a blob link)
+          try {
+            const b64 = dataUri.split(',')[1];
+            const bin = atob(b64);
+            const arr = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+            const blobOut = new Blob([arr], { type: 'image/jpeg' });
+            if (lastBlobUrl) URL.revokeObjectURL(lastBlobUrl);
+            lastBlobUrl = URL.createObjectURL(blobOut);
+            downloadResult.href = lastBlobUrl;
+            downloadResult.download = 'corrected_webcam.jpg';
+          } catch (err) {
+            console.warn('Failed to create blob URL:', err);
+            try { downloadResult.href = dataUri; downloadResult.download = 'corrected_webcam.jpg'; } catch(e){}
+          }
+
+          try { viewResult.href = dataUri; } catch(e){}
+
+          if (previewActions) previewActions.style.display = 'flex';
+
+          // hide modal safely
+          try { const bs = getBsModal(); if (bs) bs.hide(); } catch(e){ const m = document.getElementById('webcamModal'); if (m) { m.classList.remove('show'); m.style.display='none'; } }
+
+        } catch (err) {
+          console.error('UPLOAD ERROR:', err);
+          previewArea.innerHTML = `<div class="alert alert-danger">Upload error: ${err.message || err}</div>`;
+        }
+      }, 'image/jpeg', 0.9);
+
+    } catch (err) {
+      console.error('CAPTURE OUTER ERROR:', err);
+      previewArea.innerHTML = `<div class="alert alert-danger">Error: ${err.message || err}</div>`;
+    }
+  });
+}
+
+
+        
+
+    // stop camera on leave
+    window.addEventListener('beforeunload', () => { if (stream) stream && stream.getTracks().forEach(t => t.stop()); });
+
+  }); // end DOMContentLoaded
+</script>
+
+{% endblock %}

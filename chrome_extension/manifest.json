@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Colorblind Screen Filter",
+  "version": "1.1.0",
+  "description": "Apply an approximate color-vision filter to pages viewed in Chrome.",
+  "permissions": ["activeTab", "scripting"],
+  "action": {
+    "default_title": "Colorblind Screen Filter",
+    "default_popup": "popup.html"
+  }
+}

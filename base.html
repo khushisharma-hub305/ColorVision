@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Color Blindness Correction</title>
+
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Icons & Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+
+    <!-- Site CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+
+    <meta name="description" content="Web app to correct images for color-blind users using OpenCV.">
+    <link rel="icon" href="{{ url_for('static', filename='favicon.png') }}" type="image/png">
+
+  </head>
+  <body>
+    <header class="site-header py-3 border-bottom">
+      <div class="container d-flex align-items-center justify-content-between">
+        <div class="d-flex align-items-center gap-3">
+          <div class="brand-wrap d-flex align-items-center gap-2">
+            <div class="brand-icon d-flex align-items-center justify-content-center">
+              <i class="bi bi-lightbulb-fill" style="font-size:36px;color:var(--accent1)"></i>
+            </div>
+            <div>
+              <div class="brand-title">ColorVision</div>
+              <div class="brand-sub">Assistive Image Correction</div>
+            </div>
+          </div>
+        </div>
+        <nav>
+          <a class="btn btn-sm btn-outline" href="#features">Features</a>
+          <a class="btn btn-sm btn-outline ms-2" href="{{ url_for('quiz') }}">Color Vision Quiz</a>
+          <a class="btn btn-sm btn-outline ms-2" href="#howitworks">How it works</a>
+          <a class="btn btn-sm btn-main ms-3" href="#getstarted">Try Now</a>
+        </nav>
+      </div>
+    </header>
+
+    <!-- page content -->
+    <main>
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="py-4 mt-5">
+      <div class="container text-center small text-muted">
+        © {{ (2025) }} ColorVision • Built with Flask & OpenCV
+      </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  </body>
+</html>

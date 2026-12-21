@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container py-5">
+  <div class="row mb-4">
+    <div class="col-12 text-center">
+      <h3 class="mb-1">Compare result</h3>
+      <p class="small-muted">Drag the handle left/right to compare original and corrected images.</p>
+    </div>
+  </div>
+
+  {% if error %}
+  <div class="alert alert-danger">{{ error }}</div>
+  {% endif %}
+
+  <div class="row">
+    <div class="col-lg-10 mx-auto">
+      <div class="card p-4">
+
+        <!-- Hidden template values (always present so JS can read them) -->
+        <input type="hidden" id="tmpl_orig_url" value="{{ orig_url|default('') }}">
+        <input type="hidden" id="tmpl_corrected_url" value="{{ corrected_url|default('') }}">
+
+        <!-- Compare area & fallback message -->
+        <div id="compareContainer">
+          <div id="compareWrap" class="compare-wrap d-none" aria-hidden="true">
+            <div id="compareBase" class="compare-bg" role="img" aria-label="Original image"></div>
+            <div id="compareOverlay" class="compare-bg overlay-bg" role="img" aria-label="Corrected image"></div>
+            <div id="sliderHandle" class="slider-handle" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" tabindex="0">
+              <span class="handle-icon">◐</span>
+            </div>
+          </div>
+
+          <div id="noImagesMsg" class="text-center py-5 small-muted d-none">
+            No result images found. Upload an image and try Auto-correct again.
+          </div>
+
+          <div class="d-flex gap-2 justify-content-center mt-3" id="compareButtons" style="display:none">
+            <a id="openCorrectedBtn" class="btn btn-main" href="#" target="_blank" rel="noopener">Open corrected</a>
+            {# compute filename for download route (strip query) #}
+            {% set corrected_fname = (corrected_url or '').split('/')[-1].split('?')[0] %}
+            {% if corrected_fname %}
+            <a id="downloadCorrectedBtn" class="btn btn-accent2" href="{{ url_for('download_file', filename=corrected_fname) }}">Download</a>
+            {% else %}
+            <a id="downloadCorrectedBtn" class="btn btn-accent2 d-none" href="#" download>Download</a>
+            {% endif %}
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  // small delay to avoid templating/CSS race
+  setTimeout(function () {
+    // --- get template urls ---
+    const orig = document.getElementById('tmpl_orig_url')?.value || '';
+    const corr = document.getElementById('tmpl_corrected_url')?.value || '';
+
+    console.log('compare init:', { orig, corr });
+
+    // --- find elements ---
+    const wrap = document.getElementById('compareWrap');
+    const base = document.getElementById('compareBase');
+    const overlay = document.getElementById('compareOverlay');
+    const handle = document.getElementById('sliderHandle');
+    const noMsg = document.getElementById('noImagesMsg');
+    const btns = document.getElementById('compareButtons');
+
+    if (!wrap || !base || !overlay || !handle) {
+      console.warn('Compare elements missing; aborting compare init.');
+      return;
+    }
+
+    // If URLs missing -> show friendly message
+    if (!orig || !corr) {
+      noMsg && noMsg.classList.remove('d-none');
+      wrap.classList.add('d-none');
+      if (btns) btns.style.display = 'none';
+      console.warn('Missing orig/corrected urls, compare will not show.');
+      return;
+    }
+
+    // Apply backgrounds and unhide
+    try {
+      noMsg && noMsg.classList.add('d-none');
+      wrap.classList.remove('d-none');
+      if (btns) btns.style.display = 'flex';
+
+      base.style.backgroundImage = `url("${orig}")`;
+      base.style.backgroundSize = 'contain';
+      base.style.backgroundPosition = 'center';
+
+      overlay.style.backgroundImage = `url("${corr}")`;
+      overlay.style.backgroundSize = 'contain';
+      overlay.style.backgroundPosition = 'center';
+      overlay.style.width = overlay.style.width || '50%';
+
+      handle.style.left = handle.style.left || '50%';
+      handle.setAttribute('aria-valuenow', handle.getAttribute('data-percent') || '50');
+
+      console.log('Compare backgrounds set.');
+    } catch (err) {
+      console.error('Error applying compare backgrounds:', err);
+    }
+
+    // --- Slider wiring (drag / touch / keyboard) ---
+    (function wireSlider() {
+      // already validated existence above
+      function setPercent(pct) {
+        pct = Math.max(0, Math.min(100, pct));
+        overlay.style.width = pct + '%';
+        handle.style.left = pct + '%';
+        handle.setAttribute('aria-valuenow', Math.round(pct));
+        handle.setAttribute('data-percent', Math.round(pct));
+      }
+      function clientXToPercent(x) {
+        const rect = wrap.getBoundingClientRect();
+        return ((x - rect.left) / rect.width) * 100;
+      }
+
+      let dragging = false;
+
+      // start
+      const start = (ev) => {
+        ev.preventDefault();
+        dragging = true;
+        const x = (ev.touches && ev.touches[0]) ? ev.touches[0].clientX : ev.clientX;
+        if (typeof x === 'number') setPercent(clientXToPercent(x));
+      };
+
+      // move
+      const move = (ev) => {
+        if (!dragging) return;
+        ev.preventDefault();
+        const x = (ev.touches && ev.touches[0]) ? ev.touches[0].clientX : ev.clientX;
+        if (typeof x === 'number') setPercent(clientXToPercent(x));
+      };
+
+      // end
+      const end = (ev) => { if (!dragging) return; dragging = false; try { ev.preventDefault(); } catch(e){} };
+
+      // mouse
+      handle.addEventListener('mousedown', start);
+      window.addEventListener('mousemove', move);
+      window.addEventListener('mouseup', end);
+
+      // touch
+      handle.addEventListener('touchstart', start, {passive:false});
+      window.addEventListener('touchmove', move, {passive:false});
+      window.addEventListener('touchend', end);
+
+      // click on wrap jump
+      wrap.addEventListener('click', function(e) {
+        if (e.target === handle || handle.contains(e.target)) return;
+        setPercent(clientXToPercent(e.clientX));
+      });
+
+      // keyboard accessibility
+      handle.addEventListener('keydown', function(e){
+        const cur = parseInt(handle.getAttribute('aria-valuenow') || '50', 10);
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') setPercent(cur - 5);
+        if (e.key === 'ArrowRight' || e.key === 'ArrowUp') setPercent(cur + 5);
+      });
+
+      // init center
+      setPercent(parseInt(handle.getAttribute('data-percent') || handle.getAttribute('aria-valuenow') || '50', 10));
+
+      // prevent selection while dragging
+      window.addEventListener('selectstart', function(e){
+        if (dragging) e.preventDefault();
+      });
+
+      console.log('Slider wired OK.');
+    })();
+
+  }, 80); // timeout end
+}); // DOMContentLoaded end
+</script>
+
+
+{% endblock %}

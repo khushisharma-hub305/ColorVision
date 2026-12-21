@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+  .quiz-shell { max-width: 900px; margin: 0 auto; }
+  .quiz-card { border: 1px solid #e5e7eb; border-radius: 18px; padding: 26px; background: #fff; box-shadow: 0 8px 28px rgba(0,0,0,.05); }
+  .quiz-progress { height: 9px; border-radius: 20px; background: #e9edf2; overflow: hidden; }
+  .quiz-progress > div { height: 100%; width: 0; background: #0d9488; transition: width .2s; }
+  .swatch { width: 54px; height: 54px; border-radius: 12px; border: 2px solid #64748b; display: inline-block; vertical-align: middle; }
+  .answer-btn { width: 100%; text-align: left; border: 1px solid #cbd5e1; background: #fff; padding: 13px 15px; border-radius: 12px; margin: 6px 0; }
+  .answer-btn:hover, .answer-btn:focus { border-color: #0d9488; background: #f0fdfa; }
+  .answer-btn.selected { border: 2px solid #0d9488; background: #f0fdfa; }
+  .result-panel { border-radius: 14px; padding: 22px; background: #f0fdfa; border: 1px solid #99f6e4; }
+  .muted-note { color: #64748b; font-size: .92rem; }
+</style>
+
+<section class="py-5">
+  <div class="container quiz-shell">
+    <div class="text-center mb-4">
+      <h1>Color Vision Quiz</h1>
+      <p class="text-muted">Answer each color-matching question to get an indicative result.</p>
+    </div>
+
+    <div class="quiz-card" id="quizCard">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <strong id="questionCount">Question 1 of 9</strong>
+        <span class="text-muted" id="progressPercent">11%</span>
+      </div>
+      <div class="quiz-progress mb-4"><div id="progressBar"></div></div>
+      <div id="questionArea">
+        <p class="muted-note mb-2" id="categoryLabel"></p>
+        <h4 id="questionText" class="mb-4"></h4>
+        <div class="mb-4">
+          <span class="swatch" id="targetSwatch" aria-label="Target color"></span>
+          <span class="ms-3 fw-semibold">Target color</span>
+        </div>
+        <div id="answers"></div>
+        <div class="d-flex justify-content-between mt-4">
+          <button class="btn btn-outline-secondary" id="prevBtn" type="button" disabled>Previous</button>
+          <button class="btn btn-primary" id="nextBtn" type="button" disabled>Next</button>
+        </div>
+      </div>
+      <div id="resultArea" class="d-none">
+        <div class="result-panel">
+          <p class="text-uppercase small fw-bold mb-2">Your indicative result</p>
+          <h2 id="resultTitle" class="mb-2"></h2>
+          <p id="resultDescription" class="mb-3"></p>
+          <div id="scoreBreakdown"></div>
+        </div>
+        <p class="muted-note mt-3">
+          This is an educational screening activity, not a medical diagnosis. The custom color-matching questions are not a validated Ishihara test. A qualified eye-care professional can confirm color-vision deficiency using standardized tests.
+        </p>
+        <button class="btn btn-primary mt-2" id="restartBtn" type="button">Retake quiz</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+(() => {
+  // Each type has three questions. The result is based on the category with
+  // the most incorrect answers; a tie is reported as inconclusive.
+  const questions = [
+    {type:"protanopia", prompt:"Choose the option that best matches the target.", target:"#c84b43",
+      options:[["Red","#c84b43"],["Green","#4d9862"],["Blue","#4778c8"]], answer:0},
+    {type:"protanopia", prompt:"Which option is closest to the target color?", target:"#a94b42",
+      options:[["Green","#63945b"],["Red","#a94b42"],["Blue","#4b75b7"]], answer:1},
+    {type:"protanopia", prompt:"Select the matching color.", target:"#d46a58",
+      options:[["Blue","#557dc2"],["Green","#7a9b5b"],["Red-orange","#d46a58"]], answer:2},
+
+    {type:"deuteranopia", prompt:"Choose the option that best matches the target.", target:"#4e9b5b",
+      options:[["Green","#4e9b5b"],["Red","#c74e49"],["Blue","#4779c4"]], answer:0},
+    {type:"deuteranopia", prompt:"Which option is closest to the target color?", target:"#6ca36a",
+      options:[["Red","#bd6258"],["Blue","#6286bd"],["Green","#6ca36a"]], answer:2},
+    {type:"deuteranopia", prompt:"Select the matching color.", target:"#3f8050",
+      options:[["Red-orange","#c46c50"],["Green","#3f8050"],["Blue","#547dc0"]], answer:1},
+
+    {type:"tritanopia", prompt:"Choose the option that best matches the target.", target:"#477bc2",
+      options:[["Yellow","#d5bd4c"],["Blue","#477bc2"],["Red","#c6534c"]], answer:1},
+    {type:"tritanopia", prompt:"Which option is closest to the target color?", target:"#d5b94d",
+      options:[["Yellow","#d5b94d"],["Blue","#4b7ec0"],["Red","#c95b52"]], answer:0},
+    {type:"tritanopia", prompt:"Select the matching color.", target:"#668fc4",
+      options:[["Yellow","#cdb64c"],["Red","#c75a50"],["Blue","#668fc4"]], answer:2}
+  ];
+
+  let current = 0;
+  const responses = Array(questions.length).fill(null);
+  const $ = id => document.getElementById(id);
+
+  function render() {
+    const q = questions[current];
+    const done = current + 1;
+    $("questionCount").textContent = `Question ${done} of ${questions.length}`;
+    $("progressPercent").textContent = `${Math.round(done / questions.length * 100)}%`;
+    $("progressBar").style.width = `${done / questions.length * 100}%`;
+    $("categoryLabel").textContent = `Screening area: ${q.type.charAt(0).toUpperCase() + q.type.slice(1)}`;
+    $("questionText").textContent = q.prompt;
+    $("targetSwatch").style.backgroundColor = q.target;
+    $("answers").innerHTML = "";
+
+    q.options.forEach((option, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "answer-btn" + (responses[current] === index ? " selected" : "");
+      button.innerHTML = `<span class="swatch me-3" style="width:28px;height:28px;background:${option[1]}"></span>${option[0]}`;
+      button.addEventListener("click", () => {
+        responses[current] = index;
+        render();
+      });
+      $("answers").appendChild(button);
+    });
+
+    $("prevBtn").disabled = current === 0;
+    $("nextBtn").disabled = responses[current] === null;
+    $("nextBtn").textContent = current === questions.length - 1 ? "See result" : "Next";
+  }
+
+  function showResult() {
+    const types = ["protanopia", "deuteranopia", "tritanopia"];
+    const totals = Object.fromEntries(types.map(t => [t, {correct:0, incorrect:0}]));
+    questions.forEach((q, i) => {
+      if (responses[i] === q.answer) totals[q.type].correct++;
+      else totals[q.type].incorrect++;
+    });
+
+    const maxIncorrect = Math.max(...types.map(t => totals[t].incorrect));
+    const leaders = types.filter(t => totals[t].incorrect === maxIncorrect);
+    let title, description;
+
+    if (maxIncorrect === 0) {
+      title = "No clear color-vision difficulty detected";
+      description = "All answers were correct in this short activity. This does not rule out a color-vision deficiency.";
+    } else if (leaders.length !== 1) {
+      title = "Inconclusive result";
+      description = "Your scores are tied across more than one color group. Please retake the quiz in good lighting or consult an eye-care professional for a standardized test.";
+    } else {
+      const type = leaders[0];
+      const labels = {
+        protanopia: "Possible Protanopia (red-color vision difficulty)",
+        deuteranopia: "Possible Deuteranopia (green-color vision difficulty)",
+        tritanopia: "Possible Tritanopia (blue-yellow color vision difficulty)"
+      };
+      title = labels[type];
+      description = `Your answers show the most difficulty in the ${type} question group (${totals[type].incorrect} incorrect out of 3). This is only an indicative screening result, not a diagnosis.`;
+    }
+
+    $("resultTitle").textContent = title;
+    $("resultDescription").textContent = description;
+    $("scoreBreakdown").innerHTML = types.map(t =>
+      `<p class="mb-1"><strong>${t.charAt(0).toUpperCase()+t.slice(1)}:</strong> ${totals[t].correct}/3 correct</p>`
+    ).join("");
+
+    $("questionArea").classList.add("d-none");
+    $("resultArea").classList.remove("d-none");
+    $("questionCount").textContent = "Quiz completed";
+    $("progressPercent").textContent = "100%";
+    $("progressBar").style.width = "100%";
+  }
+
+  $("prevBtn").addEventListener("click", () => { if (current > 0) { current--; render(); } });
+  $("nextBtn").addEventListener("click", () => {
+    if (responses[current] === null) return;
+    if (current < questions.length - 1) { current++; render(); }
+    else showResult();
+  });
+  $("restartBtn").addEventListener("click", () => {
+    current = 0;
+    responses.fill(null);
+    $("resultArea").classList.add("d-none");
+    $("questionArea").classList.remove("d-none");
+    render();
+  });
+
+  render();
+})();
+</script>
+{% endblock %}
