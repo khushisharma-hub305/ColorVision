@@ -93,6 +93,8 @@ Essentially forcing the algorithm to not assume deutranopia.
 
 ### 2. Color Blindness Correction
 ![Color Correction](corrected image after conversion.png)
+corrected image in live webcam.png
+
 ### 3. Before and After Result
 ![Before and After](<applying chrome extension.png>)
 
