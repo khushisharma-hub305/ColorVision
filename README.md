@@ -89,7 +89,7 @@ Essentially forcing the algorithm to not assume deutranopia.
 ## Project Screenshots
 
 ### 1. Home Page
-![Home Page](<Screenshot 2026-11-25 214507.png>)
+![Home Page](home page.png)
 
 ### 2. Color Blindness Correction
 ![Color Correction](<Screenshot 2026-11-25 214527.png>)
