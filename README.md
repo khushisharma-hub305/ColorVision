@@ -97,6 +97,7 @@ corrected image in live webcam.png
 
 ### 3. Before and After Result
 applying chrome extension.png
+before extension.png
 
 ![Before and After](<applying chrome extension.png>)
 
