@@ -92,8 +92,7 @@ Essentially forcing the algorithm to not assume deutranopia.
 ![Home Page](home page.png)
 
 ### 2. Color Blindness Correction
-![Color Correction](<Screenshot 2026-11-25 214527.png>)
-
+![Color Correction](corrected image after conversion.png)
 ### 3. Before and After Result
 ![Before and After](<applying chrome extension.png>)
 
