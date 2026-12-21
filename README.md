@@ -89,17 +89,15 @@ Essentially forcing the algorithm to not assume deutranopia.
 ## Project Screenshots
 
 ### 1. Home Page
-![Home Page](screenshots/home.png)
+![Home Page](<Screenshot 2026-11-25 214507.png>)
 
 ### 2. Color Blindness Correction
-![Color Correction](screenshots/color-correction.png)
+![Color Correction](<Screenshot 2026-11-25 214527.png>)
 
 ### 3. Before and After Result
-![Before and After](screenshots/before-after.png)
-
-### 4. Chrome Extension
-![Chrome Extension](screenshots/chrome-extension.png)
+![Before and After](<applying chrome extension.png>)
 
 ## Project Presentation
 
-[View Project Presentation](presentation/ColorBlindness_Presentation.pptx)
+### Project Presentation
+[Download / View Presentation (PPT)](ColorVision_Final_Presentation.pptx)
