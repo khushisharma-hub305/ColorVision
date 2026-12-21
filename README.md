@@ -84,3 +84,22 @@ Essentially forcing the algorithm to not assume deutranopia.
 
 
 \n\n## Chrome webpage color filter extension\n\nSee [`chrome_extension/README.md`](chrome_extension/README.md) for installation. The extension filters webpages open in Chrome; it does not alter the whole Windows desktop or other applications.\n
+
+
+## Project Screenshots
+
+### 1. Home Page
+![Home Page](screenshots/home.png)
+
+### 2. Color Blindness Correction
+![Color Correction](screenshots/color-correction.png)
+
+### 3. Before and After Result
+![Before and After](screenshots/before-after.png)
+
+### 4. Chrome Extension
+![Chrome Extension](screenshots/chrome-extension.png)
+
+## Project Presentation
+
+[View Project Presentation](presentation/ColorBlindness_Presentation.pptx)
