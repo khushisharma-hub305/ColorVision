@@ -96,10 +96,9 @@ Essentially forcing the algorithm to not assume deutranopia.
 corrected image in live webcam.png
 
 ### 3. Before and After Result
+applying chrome extension.png
+
 ![Before and After](<applying chrome extension.png>)
 
 ## Project Presentation
-
-### Project Presentation
-### Project Presentation
 [View Presentation (PDF)](ColorVision_Final_Presentation.pdf)
